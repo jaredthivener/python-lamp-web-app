@@ -44,7 +44,7 @@ jobs:
       # fills them. A placeholder missing from this list fails here; one missing from
       # manifestValues in infra/main.bicep fails on the cluster.
       - name: Install the Flux CLI
-        uses: fluxcd/flux2/action@23dcfe98fe672acdf44ecd9c60cbac41b57f5de8 # v2.10.1
+        uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
         with:
           plugins: schema@0.15.0
 
@@ -182,7 +182,7 @@ jobs:
 
       - name: Install the Flux CLI
         if: steps.registry.outputs.server != ''
-        uses: fluxcd/flux2/action@23dcfe98fe672acdf44ecd9c60cbac41b57f5de8 # v2.10.1
+        uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
 
       - name: Publish the manifests
         id: manifests
