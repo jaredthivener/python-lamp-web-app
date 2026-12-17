@@ -3,7 +3,7 @@
 # ------------------------------------------------------------------------
 # The version and digest are written out in each FROM line rather than passed through an ARG,
 # which Dependabot cannot read: with an ARG here it never proposes a newer Python.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS builder
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 # Environment setup for clean, fast, reproducible builds
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -36,7 +36,7 @@ RUN mkdir -p /deps \
 # ------------------------------------------------------------------------
 # Still the official Python image, so the interpreter is the one Python ships. Nothing here is
 # shipped except what the production stage copies out of /usr/local and /rootfs.
-FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS runtime
 
 # The system libraries the interpreter's extension modules load that the production base does not
 # have (it has libc, libssl, zlib, zstd, libgcc and libstdc++), and tini. No libpq: psycopg2-binary
@@ -72,7 +72,7 @@ RUN mkdir -p /rootfs/var/lib/dpkg/status.d \
 # systemd, perl or login. "cc" is the variant with libgcc and libstdc++, which the Rust wheels
 # (cryptography, pydantic-core) load. Like the Python image above, its version and digest are
 # written out so Dependabot proposes newer ones.
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:29ee70762214fe8190cea04ef1c0a84a8365879e047ce8f911ae5a5ab2355fa2
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 
 # OCI Metadata
 LABEL org.opencontainers.image.title="Python LAMP Web App" \
