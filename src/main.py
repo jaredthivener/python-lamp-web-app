@@ -12,7 +12,7 @@ import time
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional
+from typing import Annotated, Any, AsyncIterator, Optional
 
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -184,8 +184,11 @@ def room_has_space() -> None:
         raise HTTPException(status_code=503, detail="The room is full")
 
 
+SnapshotDep = Annotated[Snapshot, Depends(current_snapshot)]
+
+
 @app.get("/api/v1/lamp/status", response_model=Snapshot, tags=["lamp"])
-async def get_lamp_status(snapshot: Snapshot = Depends(current_snapshot)) -> Snapshot:
+async def get_lamp_status(snapshot: SnapshotDep) -> Snapshot:
     """Get the lamp state and its usage counters."""
     return snapshot
 
@@ -221,7 +224,7 @@ async def toggle_lamp(request: Request) -> Snapshot:
 @app.get(
     "/api/v1/lamp/events",
     response_class=EventSourceResponse,
-    dependencies=[Depends(room_has_space), Depends(current_snapshot)],
+    dependencies=[Depends(room_has_space), SnapshotDep],
     tags=["lamp"],
 )
 async def lamp_events() -> AsyncIterator[Snapshot]:
