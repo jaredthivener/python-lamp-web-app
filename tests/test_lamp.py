@@ -14,10 +14,6 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor
-from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, inspect, select, update
 
@@ -26,26 +22,6 @@ import store as storage
 
 TOGGLE = "/api/v1/lamp/toggle"
 STATUS = "/api/v1/lamp/status"
-
-
-@pytest.fixture
-def store(tmp_path):
-    # CI sets TEST_DATABASE_URL to repeat every check against a real Postgres.
-    engine = create_engine(
-        os.getenv("TEST_DATABASE_URL", f"sqlite:///{tmp_path / 'lamp.db'}")
-    )
-    storage.metadata.drop_all(engine)
-    yield storage.Store(engine)
-    engine.dispose()
-
-
-@pytest.fixture
-def client(store, monkeypatch):
-    monkeypatch.setattr(main, "store", store)
-    monkeypatch.setattr(main, "hub", main.Hub())
-    monkeypatch.setattr(main, "TOGGLE_COOLDOWN_SECONDS", 0)
-    with TestClient(main.app) as client:
-        yield client
 
 
 def test_toggle_flips_the_lamp_and_counts_it(client):
@@ -85,7 +61,7 @@ def test_oversized_headers_are_clipped_to_the_column(client, store):
     with store.engine.connect() as conn:
         assert (
             len(conn.execute(select(storage.lamp_activities.c.session_id)).scalar_one())
-            == 100
+            == storage.lamp_activities.c.session_id.type.length
         )
 
 
@@ -120,14 +96,7 @@ def test_a_toggle_uses_one_connection_and_its_answer_includes_the_pull(store):
     assert (snapshot.lifetime, snapshot.today, snapshot.is_on) == (1, 1, True)
 
 
-def test_a_toggle_traces_its_snapshot_read_under_the_toggle(store):
-    spans = InMemorySpanExporter()
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(spans))
-    trace.set_tracer_provider(
-        provider
-    )  # first and only in this process, so store's tracer uses it
-
+def test_a_toggle_traces_its_snapshot_read_under_the_toggle(store, spans):
     store.toggle("s")
 
     by_name = {span.name: span for span in spans.get_finished_spans()}

@@ -37,6 +37,8 @@ SNAPSHOT_TTL_SECONDS = 15
 MAX_VIEWERS = 2000
 # How often a replica with viewers checks the database for pulls made on other replicas.
 SYNC_SECONDS = 1.0
+# How long an idle event stream waits before it looks again: what picks up people arriving and leaving.
+STREAM_WAKE_SECONDS = 2
 REPLICA = f"{socket.gethostname()}-{os.getpid()}"[-64:]  # the pod name, on Kubernetes
 
 
@@ -82,7 +84,9 @@ class Hub:
                 # Streams only hold the latest state, so a slow client skips ahead instead of
                 # queueing. Timing out is expected: it is what picks up people arriving and leaving.
                 with suppress(asyncio.TimeoutError):
-                    await asyncio.wait_for(self._changed.wait(), timeout=2)
+                    await asyncio.wait_for(
+                        self._changed.wait(), timeout=STREAM_WAKE_SECONDS
+                    )
         finally:
             self.viewers -= 1
 

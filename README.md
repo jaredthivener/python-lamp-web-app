@@ -37,6 +37,10 @@ uv run pytest     # API and storage (SQLite; CI repeats them on Postgres)
 npm test          # lamp physics (plain Node, nothing to install)
 ```
 
+To run the Python tests on Postgres as CI does, start one (for example `docker run --rm -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18`) and set `TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/postgres`. One test, which drops a pooled connection from the server, runs only there.
+
+`tests/test_http.py` covers what a browser or attacker sees, `test_store.py` the database and how the process signs in to it, and `test_sync.py` how replicas and open streams stay level; `test_lamp.py` holds the end-to-end checks. A mutation run (`mutmut`) is how the gaps in these were found: a test is only worth keeping if breaking the code it guards makes it fail.
+
 ## API
 
 | Endpoint | Purpose |
